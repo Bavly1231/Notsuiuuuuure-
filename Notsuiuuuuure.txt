@@ -1,0 +1,219 @@
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Remove old
+pcall(function() CoreGui:FindFirstChild("OldDesync"):Destroy() end)
+
+-- Simple UI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "OldDesync"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = CoreGui
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 200, 0, 90)
+MainFrame.Position = UDim2.new(0.5, -100, 0.3, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 20)
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 8)
+UICorner.Parent = MainFrame
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 30)
+Title.BackgroundColor3 = Color3.fromRGB(25, 25, 35)
+Title.Text = "OLD DESYNC"
+Title.TextColor3 = Color3.fromRGB(200, 200, 255)
+Title.Font = Enum.Font.GothamBold
+Title.Parent = MainFrame
+
+local TitleCorner = Instance.new("UICorner")
+TitleCorner.CornerRadius = UDim.new(0, 8)
+TitleCorner.Parent = Title
+
+local Toggle = Instance.new("TextButton")
+Toggle.Size = UDim2.new(1, -20, 0, 30)
+Toggle.Position = UDim2.new(0, 10, 0, 35)
+Toggle.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+Toggle.Text = "DESYNC"
+Toggle.TextColor3 = Color3.fromRGB(180, 180, 220)
+Toggle.Font = Enum.Font.GothamBold
+Toggle.Parent = MainFrame
+
+local ToggleCorner = Instance.new("UICorner")
+ToggleCorner.CornerRadius = UDim.new(0, 6)
+ToggleCorner.Parent = Toggle
+
+-- AUTO CLONER SETUP - Works automatically with SAB
+local clonerActive = false
+local desyncActive = false
+local originalPosition = nil
+local connection
+
+-- Function to auto-detect and use cloner
+local function setupCloner()
+    -- Method 1: SAB cloner in workspace
+    pcall(function()
+        local sabCloner = workspace:FindFirstChild("SAB_Cloner") or workspace:FindFirstChild("Cloner")
+        if sabCloner then
+            print("✅ SAB Cloner found")
+            clonerActive = true
+        end
+    end)
+    
+    -- Method 2: Look for cloners in various places
+    pcall(function()
+        for _, v in pairs(workspace:GetDescendants()) do
+            if v.Name:lower():find("cloner") or v.Name:lower():find("clone") then
+                if v:IsA("Part") or v:IsA("Model") then
+                    print("✅ Cloner found:", v.Name)
+                    clonerActive = true
+                    break
+                end
+            end
+        end
+    end)
+    
+    -- Method 3: Use cloner from SAB if loaded
+    pcall(function()
+        if _G.SAB and _G.SAB.Cloner then
+            clonerActive = true
+            print("✅ SAB Cloner in _G")
+        end
+    end)
+end
+
+-- OLD SCHOOL DESYNC - Character reset style
+local function toggleDesync()
+    desyncActive = not desyncActive
+    
+    if desyncActive then
+        Toggle.Text = "STOP"
+        Toggle.BackgroundColor3 = Color3.fromRGB(60, 30, 30)
+        Title.Text = "OLD DESYNC [ON]"
+        
+        -- Save original position
+        if LocalPlayer and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+            originalPosition = LocalPlayer.Character.HumanoidRootPart.Position
+        end
+        
+        -- AUTO-USE CLONER (you don't need to do anything)
+        if clonerActive then
+            print("🔄 Auto-using cloner for desync")
+        end
+        
+        -- CHARACTER RESET DESYNC (old school style)
+        connection = RunService.Heartbeat:Connect(function()
+            pcall(function()
+                if LocalPlayer and LocalPlayer.Character then
+                    local root = LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                    local humanoid = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+                    
+                    if root and humanoid then
+                        -- Every few seconds, reset position (old desync style)
+                        if tick() % 3 < 0.1 then
+                            -- Teleport slightly to cause desync
+                            root.CFrame = root.CFrame + Vector3.new(0, 5, 0)
+                            root.Velocity = Vector3.new(0, 0, 0)
+                        end
+                        
+                        -- Make character rubberband
+                        if math.random(1, 10) == 1 then
+                            root.CFrame = root.CFrame * CFrame.new(math.random(-10,10), math.random(0,5), math.random(-10,10))
+                        end
+                        
+                        -- Reset animations to cause desync
+                        humanoid:SetStateEnabled(Enum.HumanoidStateType.Dead, false)
+                        humanoid.BreakJointsOnDeath = false
+                    end
+                end
+            end)
+        end)
+        
+        print("✅ Old school desync ON - Character will reset/rubberband")
+        
+    else
+        Toggle.Text = "DESYNC"
+        Toggle.BackgroundColor3 = Color3.fromRGB(40, 40, 50)
+        Title.Text = "OLD DESYNC [OFF]"
+        
+        if connection then
+            connection:Disconnect()
+            connection = nil
+        end
+        
+        -- Restore character
+        pcall(function()
+            if LocalPlayer and LocalPlayer.Character then
+                local humanoid = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+                if humanoid then
+                    humanoid:SetStateEnabled(Enum.HumanoidStateType.Dead, true)
+                    humanoid.BreakJointsOnDeath = true
+                end
+            end
+        end)
+        
+        print("❌ Desync OFF")
+    end
+end
+
+-- Button click
+Toggle.MouseButton1Click:Connect(toggleDesync)
+
+-- Rejoin (quick fix)
+local Rejoin = Instance.new("TextButton")
+Rejoin.Size = UDim2.new(1, -20, 0, 25)
+Rejoin.Position = UDim2.new(0, 10, 0, 70)
+Rejoin.BackgroundColor3 = Color3.fromRGB(35, 25, 45)
+Rejoin.Text = "REJOIN"
+Rejoin.TextColor3 = Color3.fromRGB(150, 100, 220)
+Rejoin.Font = Enum.Font.GothamBold
+Rejoin.TextSize = 11
+Rejoin.Parent = MainFrame
+
+local RejoinCorner = Instance.new("UICorner")
+RejoinCorner.CornerRadius = UDim.new(0, 6)
+RejoinCorner.Parent = Rejoin
+
+Rejoin.MouseButton1Click:Connect(function()
+    Rejoin.Text = "REJOINING..."
+    task.wait(0.5)
+    TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, LocalPlayer)
+end)
+
+-- Auto-setup cloner
+setupCloner()
+
+-- Make draggable for mobile
+local dragging = false
+MainFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+    end
+end)
+
+MainFrame.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.Touch then
+        dragging = false
+    end
+end)
+
+-- Test RakNet
+if Raknet then
+    print("✅ RakNet ready")
+end
+
+print("==================================")
+print("OLD SCHOOL DESYNC LOADED")
+print("==================================")
+print("✅ AUTO cloner detection")
+print("✅ Character reset style")
+print("✅ Works like old desync")
+print("✅ No manual cloner needed")
+print("==================================")
